@@ -117,7 +117,17 @@ function loadWallet(index, provider) {
       `wallet index ${index}: derived address does not match the key file record`
     );
   }
-  return wallet;
+  // Wrap in a NonceManager (verified fix, mirrors scripts/wallets.js): a
+  // long-lived JsonRpcProvider in this environment can return STALE
+  // transaction counts after a send, so sequential transactions from one
+  // signer would reuse nonces and collide. NonceManager tracks the nonce
+  // locally per signer — essential here, since the agent sends
+  // logDecision → executeSwap sequences and the market maker swaps in a
+  // tight loop. NonceManager only exposes the address via the async
+  // getAddress(), so attach the synchronous `.address` the bots read.
+  const managed = new ethers.NonceManager(wallet);
+  Object.defineProperty(managed, "address", { value: wallet.address, enumerable: true });
+  return managed;
 }
 
 // ---------------------------------------------------------------------------

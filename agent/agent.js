@@ -382,18 +382,27 @@ async function tick() {
       // the state we already read.
     }
 
-    // (a) Stop-loss close has priority over everything else.
+    // Cooldown gate: skip silently rather than burn a DecisionLog entry.
+    // This applies to every execution path, stop-loss included — the
+    // vault enforces the cooldown even for full closes, so attempting
+    // one inside the window could only revert and spam the log. A
+    // pending stop-loss close is surfaced in lastAction instead and is
+    // executed on the first tick after the cooldown expires.
+    const now = await chainNow();
+    if (now < vs.lastTradeAt + vs.mandate.cooldownSec) {
+      const left = vs.lastTradeAt + vs.mandate.cooldownSec - now;
+      lastAction =
+        vs.stopLossActive && vs.positionBase > 0n
+          ? `STOP-LOSS BREACH — full close pending, cooldown active (${left}s left)`
+          : `cooldown active (${left}s left); holding`;
+      return;
+    }
+
+    // (a) Stop-loss close has priority over every other signal.
     if (vs.stopLossActive && vs.positionBase > 0n) {
       const reason = reasonStopLoss(s, vs);
       lastAction = "stop-loss breach detected; closing the full position";
       await attemptTrade(ACTION_SELL, vs.positionBase, reason, 9500);
-      return;
-    }
-
-    // Cooldown gate: skip silently rather than burn a DecisionLog entry.
-    const now = await chainNow();
-    if (now < vs.lastTradeAt + vs.mandate.cooldownSec) {
-      lastAction = `cooldown active (${vs.lastTradeAt + vs.mandate.cooldownSec - now}s left); holding`;
       return;
     }
 
