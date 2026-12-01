@@ -31,7 +31,11 @@ _Last updated: 2026-11-30 ~23:35 Caracas — **BUILD CLOSED locally. Ready for t
   - Chat `why did you buy?` → answered from the on-chain decision record.
   - Chat `rogue on` → **5 blocked attempts** recorded, each with the vault's exact revert: `Mandate: trade size exceeds mandate`.
   - Chat `go conservative` → mandate updated on-chain to **version 2** (maxTrade 500, maxPos 2500, stopLoss 500, dailyLoss 300, cooldown 30) with tx hash in the reply; `rogue off` acknowledged.
-- [ ] Testnet deploy (chainId 133) — **main agent executes** with the closed build (see "Testnet gas" above).
+- [x] Testnet deploy (chainId 133) — deployed + seeded 2026-11-30/12-01: mHSK `0x279c8593…Da44` · mUSDC `0xBDB9a025…3160` · SimpleAMM `0x06859B85…09A4` · DecisionLog `0xE63206C0…259c` · MandateVault `0xF643Ee3f…5084` (see `deployments/133.json`).
+- [x] **Testnet live run (2026-12-01)** — full adversarial scenario against the deployed stack: 11 decisions on-chain with reasons; 5 BUYs executed (≈7,050 mUSDC); rogue drill blocked (`trade size exceeds mandate`); 3 BUYs blocked at the position cap; crash 2.61 → ~1.67; **stop-loss fired** (decision #11, full close of 4,093.1456 mHSK at 1.9555, −10.94% vs avg entry vs 5% stop-loss); realized PnL −1,603.21 mUSDC; daily-loss breaker tripped; chat `go conservative` wrote **mandate v3** on-chain (tx `0xfc67fa32…620c7075e`); `why did you sell?` answered from the on-chain record.
+- [x] GitHub repo public (github.com/Josesoll/mandate) + Pages cockpit live at https://josesoll.github.io/mandate/.
+- [ ] Demo video (~60–90 s) → `web/demo.mp4`, linked from README.
+- [ ] DoraHacks submission (hackathon `hskchainseoul`, Track 1) before **2026-12-03 13:00 KST**. Judge materials: `JUDGE-MATERIALS.md` (EN + ZH).
 
 ## Test results — 21/21 passing (`npm test`, in-process ganache)
 AMM: initial liquidity/spot 2.00 · swap output == 0.3%-fee formula & invariant grows · price history records per swap · removeLiquidity proportional.
@@ -41,4 +45,4 @@ Decision binding: unknown decision rejected · reuse rejected · amount mismatch
 Mandate gates: oversize rejected (rogue vector) · position cap across buys · cooldown blocks then expires (same decision still executes — reverts never consume) · stop-loss mode = full close only (buy & partial sell rejected, close succeeds, loss booked) · daily-loss breaker blocks buys but never a full close · setMandate owner-only + versioned · halt blocks trades until resumed.
 
 ## Blockers
-- **None for the build.** Testnet deploy is pending only on the main agent running the two commands above before the 2026-12-03 00:00 Caracas deadline.
+- **None.** Build, testnet deploy, live run, repo and cockpit are done; only the demo video and the DoraHacks submission remain, both in progress by the main agent.
