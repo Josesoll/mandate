@@ -11,6 +11,12 @@ size, max position, stop-loss, daily-loss circuit breaker, cooldown, halt)
 that the agent cannot override. If the agent goes rogue, the contract — not
 the agent's good behaviour — stops it.
 
+## Live demo (HashKey Chain testnet, chainId 133)
+
+- **Cockpit (live, read-only, no wallet needed):** https://josesoll.github.io/mandate/
+- **Demo video (82 s):** https://josesoll.github.io/mandate/web/demo.mp4
+- **Explorer:** https://testnet-explorer.hskchain.net — the live run recorded **11 decisions** on-chain: 5 BUYs executed, a rogue drill and 3 position-cap breaches refused by the vault, a contract-enforced **stop-loss full close** (decision #11), the daily-loss breaker tripped, and mandate **v3** written from a chat command. Full record in `STATUS.md` and `JUDGE-MATERIALS.md` (EN + 中文).
+
 ## Why this is different
 
 Plenty of hackathon agents trade. Plenty of vaults have risk limits. Mandate
