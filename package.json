@@ -1,0 +1,20 @@
+{
+  "name": "mandate",
+  "version": "1.0.0",
+  "description": "Mandate — the auditable AI trading agent for HashKey Chain (HSK Chain Horizon Hackathon, Track 1: AI Agent Trading)",
+  "private": true,
+  "scripts": {
+    "compile": "node scripts/compile.js",
+    "test": "node scripts/test.js",
+    "node": "node scripts/local-node.js",
+    "deploy": "node scripts/deploy.js",
+    "seed": "node scripts/seed.js",
+    "agent": "node agent/agent.js",
+    "marketmaker": "node agent/marketmaker.js"
+  },
+  "dependencies": {
+    "ethers": "6.17.0",
+    "ganache": "7.9.2",
+    "solc": "0.8.28"
+  }
+}

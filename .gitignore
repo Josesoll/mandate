@@ -1,0 +1,7 @@
+node_modules/
+.env
+*.key
+keys/
+artifacts/
+deployments/local.json
+*.log
