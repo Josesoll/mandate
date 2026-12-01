@@ -28,7 +28,11 @@ function addressOf(index) {
 }
 
 function loadWallet(index, provider) {
-  return new ethers.Wallet(privateKeyOf(index), provider);
+  // Wrapped in a NonceManager: a long-lived ethers JsonRpcProvider can hand
+  // back stale transaction counts after a send (observed live against
+  // ganache), which makes sequential transactions reuse nonces and collide.
+  // The NonceManager tracks the nonce locally per signer and stays correct.
+  return new ethers.NonceManager(new ethers.Wallet(privateKeyOf(index), provider));
 }
 
 module.exports = { loadWallet, addressOf, privateKeyOf, WALLET_FILE };
