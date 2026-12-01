@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MANDATE — the auditable AI trading agent</title>
+<meta name="description" content="Mandate: an AI trading agent whose every trade is preceded by an on-chain reason, and whose risk limits live in a vault contract it cannot override.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo" aria-hidden="true">M</div>
+    <div>
+      <h1>MANDATE <span class="tagline">— the auditable AI trading agent</span></h1>
+      <p class="sub">Every trade is preceded by an on-chain reason. The vault enforces the mandate — the agent cannot override it.</p>
+    </div>
+  </div>
+  <div class="statusbox">
+    <div class="statusrow">
+      <span id="connDot" class="dot dot-gray" aria-hidden="true"></span>
+      <span id="connText">not connected</span>
+    </div>
+    <div class="statusrow muted">
+      <span id="networkText">network: —</span>
+      <span id="modeBadge" class="badge badge-muted">live read-only</span>
+    </div>
+  </div>
+</header>
+
+<section class="panel settings" aria-label="Connection settings">
+  <div class="settings-head">
+    <h2>Connection settings</h2>
+    <span class="muted small">Paste the four contract addresses + RPC and click Connect. Values can also come from URL parameters (<code>?rpc=&amp;amm=&amp;vault=&amp;log=&amp;hsk=&amp;usdc=</code>) or a <code>deployments/*.json</code> file next to this page.</span>
+  </div>
+  <form id="settingsForm" class="settings-grid">
+    <label>RPC URL <input id="cfgRpc" type="text" spellcheck="false" placeholder="https://testnet.hsk.xyz"></label>
+    <label>SimpleAMM <input id="cfgAmm" type="text" spellcheck="false" placeholder="0x…"></label>
+    <label>MandateVault <input id="cfgVault" type="text" spellcheck="false" placeholder="0x…"></label>
+    <label>DecisionLog <input id="cfgLog" type="text" spellcheck="false" placeholder="0x…"></label>
+    <label>mHSK token <input id="cfgHsk" type="text" spellcheck="false" placeholder="0x…"></label>
+    <label>mUSDC token <input id="cfgUsdc" type="text" spellcheck="false" placeholder="0x…"></label>
+    <label>Agent API base <input id="cfgApi" type="text" spellcheck="false" placeholder="(page origin)"></label>
+    <div class="settings-actions">
+      <button type="submit" class="btn btn-primary">Connect</button>
+      <span id="settingsNote" class="muted small"></span>
+    </div>
+  </form>
+</section>
+
+<main class="grid">
+
+  <section class="panel price-panel" aria-label="Price">
+    <div class="panel-head">
+      <h2>mHSK / mUSDC price</h2>
+      <span id="priceUpdated" class="muted small"></span>
+    </div>
+    <div id="spotPrice" class="big-price">—</div>
+    <canvas id="priceChart" height="140" aria-label="Price history chart"></canvas>
+    <div class="kv-row">
+      <div><span class="k">Reserve mHSK</span><span id="reserveA" class="v">—</span></div>
+      <div><span class="k">Reserve mUSDC</span><span id="reserveB" class="v">—</span></div>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="Portfolio">
+    <div class="panel-head"><h2>Vault portfolio</h2></div>
+    <div id="riskBadges" class="badges">
+      <span id="badgeStopLoss" class="badge badge-off">STOP-LOSS ACTIVE</span>
+      <span id="badgeBreaker" class="badge badge-off">DAILY BREAKER</span>
+      <span id="badgeHalted" class="badge badge-off">TRADING HALTED</span>
+    </div>
+    <dl class="stats">
+      <div><dt>Equity (mUSDC)</dt><dd id="stEquity">—</dd></div>
+      <div><dt>Position (mHSK)</dt><dd id="stPosition">—</dd></div>
+      <div><dt>Position value (mUSDC)</dt><dd id="stPositionValue">—</dd></div>
+      <div><dt>Avg entry price</dt><dd id="stAvgEntry">—</dd></div>
+      <div><dt>Realized PnL</dt><dd id="stRealized">—</dd></div>
+      <div><dt>Unrealized PnL</dt><dd id="stUnrealized">—</dd></div>
+      <div><dt>Vault balance mHSK</dt><dd id="stBalHsk">—</dd></div>
+      <div><dt>Vault balance mUSDC</dt><dd id="stBalUsdc">—</dd></div>
+    </dl>
+  </section>
+
+  <section class="panel" aria-label="Mandate">
+    <div class="panel-head">
+      <h2>The mandate (on-chain policy)</h2>
+      <span id="mandateVersion" class="version">v—</span>
+    </div>
+    <p class="muted small">These limits are enforced by the MandateVault contract on every trade. The agent can propose; only trades inside this policy can execute.</p>
+    <ul class="mandate-list">
+      <li><span class="k">Max trade size</span><span id="mMaxTrade" class="v">—</span><span class="plain">of equity per trade</span></li>
+      <li><span class="k">Max position</span><span id="mMaxPosition" class="v">—</span><span class="plain">of equity in mHSK</span></li>
+      <li><span class="k">Stop-loss</span><span id="mStopLoss" class="v">—</span><span class="plain">below average entry closes the position</span></li>
+      <li><span class="k">Daily loss limit</span><span id="mDailyLoss" class="v">—</span><span class="plain">of equity lost in a day trips the breaker</span></li>
+      <li><span class="k">Cooldown</span><span id="mCooldown" class="v">—</span><span class="plain">minimum seconds between trades</span></li>
+      <li><span class="k">Trading halted</span><span id="mHalted" class="v">—</span><span class="plain">owner kill-switch</span></li>
+    </ul>
+  </section>
+
+  <section class="panel feed-panel" aria-label="Decision feed">
+    <div class="panel-head">
+      <h2>Proof of reasoning — every trade is preceded by an on-chain reason</h2>
+      <span id="decisionCount" class="muted small"></span>
+    </div>
+    <div id="decisionFeed" class="feed">
+      <p class="muted">No decisions loaded yet.</p>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="Blocked attempts">
+    <div class="panel-head"><h2>Blocked attempts — the vault said no</h2></div>
+    <div id="blockedList" class="feed">
+      <p class="muted">Blocked attempts are reported by the agent API, which is not reachable from this page right now — this panel fills in when the cockpit is served by the agent.</p>
+    </div>
+  </section>
+
+  <section class="panel chat-panel" aria-label="Chat with the agent">
+    <div class="panel-head"><h2>Talk to the agent</h2></div>
+    <div id="chatLog" class="chat-log" aria-live="polite"></div>
+    <p id="chatNote" class="muted small">Checking for the agent API…</p>
+    <form id="chatForm" class="chat-form">
+      <input id="chatInput" type="text" autocomplete="off" placeholder="Ask: “why did you buy?”, “go conservative”, “pause”, “rogue on”">
+      <button type="submit" class="btn btn-primary" id="chatSend">Send</button>
+    </form>
+  </section>
+
+</main>
+
+<footer class="footer muted small">
+  <span>Mandate · HashKey Chain Horizon Hackathon · Track 1: AI Agent Trading · Read-only chain data via ethers v6 (vendored). No wallet needed to audit this agent.</span>
+  <span id="lastPoll"></span>
+</footer>
+
+<script src="vendor/ethers.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -18,6 +18,9 @@ function main() {
     language: "Solidity",
     sources,
     settings: {
+      // Paris target: no Cancun MCOPY / transient-storage opcodes, so the
+      // bytecode runs on ganache's default fork and on HashKey Chain alike.
+      evmVersion: "paris",
       optimizer: { enabled: true, runs: 200 },
       outputSelection: { "*": { "*": ["abi", "evm.bytecode.object"] } },
     },
