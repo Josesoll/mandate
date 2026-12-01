@@ -1,0 +1,20 @@
+{
+  "network": "testnet",
+  "chainId": 133,
+  "rpc": "https://testnet.hsk.xyz",
+  "tokens": {
+    "mHSK": "0x279c8593f48e8C7d76232677d53E0328e24Dda44",
+    "mUSDC": "0xBDB9a025A47E9Df49Cc6501316081A9FC83F3160"
+  },
+  "amm": "0x06859B85F665e55170d196C4AB7D4D187B1309A4",
+  "decisionLog": "0xE63206C05FfB82d7E54b49c43611Ea95a364259c",
+  "vault": "0xF643Ee3f915eb94236fA789A50654f9Fa7305084",
+  "owner": "0xDEA5B85A9F49459591Edd273d37D9A4F67A877a9",
+  "agent": "0xd68AB3630C49a9f1D442559A6ED4060Af26f097e",
+  "marketMaker": "0x0f00E5307a4decF828743279eEE208884BE5c09f",
+  "gasFunding": {
+    "agent": "0xdcae1b1cd44ccc4d2ea6c383e18ccd751e4ea4ba08c3ff490ab00872b859754d",
+    "marketMaker": "0x882a6c8922b11e0d67625c8ba4641f5e68f50cae7b3e904a7cdbdff96b248ed7"
+  },
+  "deployedAt": "2026-12-01T03:35:45.886Z"
+}

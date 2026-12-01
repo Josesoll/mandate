@@ -143,7 +143,7 @@ RPC_URL=https://testnet.hsk.xyz DEPLOYMENT_FILE=deployments/133.json npm run age
 | Network | Mock HSK | Mock USDC | SimpleAMM | DecisionLog | MandateVault |
 |---|---|---|---|---|---|
 | Local (31337) | see `deployments/local.json` (regenerated per run) | | | | |
-| Testnet (133) | _pending faucet — will be recorded in `deployments/133.json`_ | | | | |
+| Testnet (133) | `0x279c8593…Da44` | `0xBDB9a025…3160` | `0x06859B85…09A4` | `0xE63206C0…259c` | `0xF643Ee3f…5084` |
 
 ## Tests
 
