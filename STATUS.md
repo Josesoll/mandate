@@ -1,25 +1,44 @@
 # STATUS — Mandate (HSK Chain Horizon Hackathon)
 
-_Last updated: 2026-11-30 (build start)_
+_Last updated: 2026-11-30 ~23:35 Caracas — **BUILD CLOSED locally. Ready for the main agent's testnet deploy.**_
+
+## Testnet gas — RESOLVED (no longer a blocker)
+- The faucet landed **only on wallet #1** (owner): 0.1 HSK verified on-chain by the main agent (faucet tx `0xcab5662f…`). No separate claims for #2/#3 are needed.
+- `scripts/deploy.js` now includes a **gas top-up step** (runs after deployment, before seeding): it tops up the agent (#2) and market maker (#3) wallets to **0.02 HSK each** from the owner (`GAS_TARGET_HSK` env to change the target), skipping any wallet already at/above target, and records both funding tx hashes in the deployment JSON under `gasFunding`.
+- **Verified live**: against a ganache where #2/#3 started at exactly 0 native balance, deploy topped both to exactly 0.02 and recorded the txs; against the pre-funded local node it correctly skips.
+- Remaining step (main agent): `NETWORK=testnet npm run deploy` + `NETWORK=testnet npm run seed`, then run agent/marketmaker against `deployments/133.json`. Deadline: 2026-12-03 00:00 Caracas.
 
 ## Environment (verified)
-- node v24.22.1 · ethers 6.17.0 · solc 0.8.28 · ganache 7.9.2 — installed locally in this repo (npm registry reachable).
-- Wallets (wallet-manager): #1 owner/deployer `0xDEA5B85A9F49459591Edd273d37D9A4F67A877a9` · #2 agent `0xd68AB3630C49a9f1D442559A6ED4060Af26f097e` · #3 market maker `0x0f00E5307a4decF828743279eEE208884BE5c09f`. Private keys are read only from `~/workspace/wallet-manager/private_wallets.json` (`private_keys.ethereum_bnb_polygon_hex`) inside deploy/node/seed code — never printed or committed.
-- Toolchain choice: solc-js + ganache local EVM + ethers v6 custom scripts (no Hardhat) — spec-sanctioned ("scripts con EVM local"), zero extra dependency risk.
+- node v24.22.1 · ethers 6.17.0 · solc 0.8.28 · ganache 7.9.2 — installed locally in this repo.
+- Wallets (wallet-manager): #1 owner/deployer `0xDEA5B85A9F49459591Edd273d37D9A4F67A877a9` · #2 agent `0xd68AB3630C49a9f1D442559A6ED4060Af26f097e` · #3 market maker `0x0f00E5307a4decF828743279eEE208884BE5c09f`. Private keys are read only from `~/workspace/wallet-manager/private_wallets.json` inside the code — never printed, logged or committed.
+- Toolchain: solc-js + ganache local EVM + ethers v6 custom scripts (no Hardhat), per spec's allowed options.
+- **solc target `evmVersion: "paris"`** — solc 0.8.28's default (Cancun) emits MCOPY, an *invalid opcode* on this ganache build; Paris bytecode runs everywhere.
+- **All signers wrapped in `ethers.NonceManager`** (scripts + agent lib) — a long-lived ethers JsonRpcProvider was observed returning stale transaction counts after a send, causing nonce reuse and colliding deployment addresses. Verified fixed.
+- Revert reasons: ganache does not reliably surface mining-time revert reasons through ethers send/wait errors; `executeSwap.staticCall` (eth_call) always returns the decoded reason. The agent pre-flights executions with staticCall and records blocked attempts with the vault's exact reason.
 
-## Progress
+## Progress — all build milestones complete
 - [x] Repo scaffold: git init, .gitignore (node_modules/.env/keys/artifacts/local deployment), package.json, deps installed.
-- [ ] Contracts (MockERC20, SimpleAMM, DecisionLog, MandateVault) + compile script.
-- [ ] Test suite (target ≥14) green.
-- [ ] Deploy + seed + local-node scripts, proven on local EVM → deployments/local.json.
-- [ ] Agent (loop, signals, reason generator, rogue mode) + market maker + HTTP API (/state, /decisions, /chat).
-- [ ] Web cockpit (static, reads chain via RPC, chat box).
-- [ ] End-to-end local demo verified: decision logged → swap → rogue attempt rejected on-chain → stop-loss close on MM crash.
-- [ ] README.md (EN).
-- [ ] Testnet deploy (chainId 133) — coordinated by the main agent once the faucet lands. NOT done here.
+- [x] Contracts (MockERC20, SimpleAMM, DecisionLog, MandateVault) + compile script — clean, Paris target.
+- [x] Test suite green: **21/21** (below). Re-confirmed after all edits.
+- [x] Deploy + seed + local-node scripts proven on local EVM → deployments/local.json (5 distinct addresses; liquidity 50k mHSK/100k mUSDC, spot 2.00; vault 20k mUSDC; MM 30k mUSDC + 15k mHSK) + testnet gas top-up (above).
+- [x] Agent (`agent/agent.js`, `agent/lib.js`): signal loop (EMA 5/20, momentum, volatility), deterministic natural-language reason generator, DecisionLog-first execution with staticCall pre-flight, rogue drill, HTTP API (`GET /state`, `GET /decisions`, `POST /chat` — status / why / conservative / balanced / aggressive / pause / resume / size % / rogue on-off, EN+ES), serves the cockpit statically.
+- [x] Market maker (`agent/marketmaker.js`): scripted adversarial scenario calm → pump +30% → crash −45% → recovery (phase durations env-configurable), binary-search swap sizing against live reserves.
+- [x] Web cockpit (`web/`): static, vendored ethers UMD (no CDN), embedded ABIs sighash-verified against the artifacts; reads the chain directly over RPC (live read-only mode when the agent API is down), price chart from on-chain history, position/PnL, mandate panel, decision feed, blocked-attempts panel, chat box.
+- [x] README.md (EN): problem, differentiation, architecture, local + testnet runbooks, test inventory, engineering notes.
+- [x] **End-to-end local demo verified by the coordinator** (fresh node → deploy → seed → market maker + agent, shortened phases):
+  - Decision #1 logged on-chain with its reason → **BUY 1,940 mUSDC executed** during the pump (EMA5 +10.21% over EMA20, momentum +26.78%).
+  - Market-maker crash → **stop-loss full close executed** (decision #2: spot −26.92% vs avg entry 2.5869 vs the mandate's 8% stop-loss; 749.9453 mHSK closed; realized PnL −546.83 mUSDC — the designed cost of buying a pump, exited by contract rule).
+  - Chat `why did you buy?` → answered from the on-chain decision record.
+  - Chat `rogue on` → **5 blocked attempts** recorded, each with the vault's exact revert: `Mandate: trade size exceeds mandate`.
+  - Chat `go conservative` → mandate updated on-chain to **version 2** (maxTrade 500, maxPos 2500, stopLoss 500, dailyLoss 300, cooldown 30) with tx hash in the reply; `rogue off` acknowledged.
+- [ ] Testnet deploy (chainId 133) — **main agent executes** with the closed build (see "Testnet gas" above).
 
-## Test results
-_(pending)_
+## Test results — 21/21 passing (`npm test`, in-process ganache)
+AMM: initial liquidity/spot 2.00 · swap output == 0.3%-fee formula & invariant grows · price history records per swap · removeLiquidity proportional.
+DecisionLog: fields stored verbatim · non-agent cannot log · consume is vault-only.
+Vault happy paths: BUY against a logged decision (position + avg entry + decision consumed) · SELL into an MM pump books positive realized PnL.
+Decision binding: unknown decision rejected · reuse rejected · amount mismatch rejected · action mismatch rejected · non-agent execution rejected.
+Mandate gates: oversize rejected (rogue vector) · position cap across buys · cooldown blocks then expires (same decision still executes — reverts never consume) · stop-loss mode = full close only (buy & partial sell rejected, close succeeds, loss booked) · daily-loss breaker blocks buys but never a full close · setMandate owner-only + versioned · halt blocks trades until resumed.
 
 ## Blockers
-- None so far. Testnet HSK for wallets #1–#3 pending faucet (main agent).
+- **None for the build.** Testnet deploy is pending only on the main agent running the two commands above before the 2026-12-03 00:00 Caracas deadline.

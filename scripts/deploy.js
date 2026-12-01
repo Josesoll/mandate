@@ -65,6 +65,34 @@ async function main() {
   await (await log.setVault(await vault.getAddress())).wait();
   console.log("  DecisionLog vault wired to MandateVault");
 
+  // Gas funding: the faucet only ever lands on the owner wallet (#1), but the
+  // agent (#2) and the market maker (#3) also need native gas to operate.
+  // Top each of them up to GAS_TARGET (default 0.02 HSK) from the owner,
+  // before seeding. Idempotent: wallets already at/above the target are
+  // skipped (on the local node they are pre-funded, so this is a no-op).
+  const gasTarget = ethers.parseEther(process.env.GAS_TARGET_HSK || "0.02");
+  const gasFunding = {};
+  for (const [role, address] of [
+    ["agent", agentAddress],
+    ["marketMaker", marketMakerAddress],
+  ]) {
+    const balance = await provider.getBalance(address);
+    if (balance >= gasTarget) {
+      console.log(`  gas: ${role} already funded (${ethers.formatEther(balance)}), skipped`);
+      gasFunding[role] = null;
+      continue;
+    }
+    const topUp = gasTarget - balance;
+    const ownerNow = await provider.getBalance(await owner.getAddress());
+    if (ownerNow <= topUp) {
+      throw new Error(`owner balance ${ethers.formatEther(ownerNow)} cannot cover the ${role} gas top-up`);
+    }
+    const tx = await owner.sendTransaction({ to: address, value: topUp });
+    await tx.wait();
+    console.log(`  gas: topped up ${role} ${address} with ${ethers.formatEther(topUp)} HSK (tx ${tx.hash})`);
+    gasFunding[role] = tx.hash;
+  }
+
   const deployment = {
     network,
     chainId: Number(chainId),
@@ -76,6 +104,7 @@ async function main() {
     owner: await owner.getAddress(),
     agent: agentAddress,
     marketMaker: marketMakerAddress,
+    gasFunding,
     deployedAt: new Date().toISOString(),
   };
   const outFile = path.join(ROOT, "deployments", isTestnet ? "133.json" : "local.json");
